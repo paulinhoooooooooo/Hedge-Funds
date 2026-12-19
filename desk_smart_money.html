@@ -1,0 +1,506 @@
+<title>Desk Smart Money</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans+Condensed:wght@600&family=IBM+Plex+Sans:wght@400;600&display=swap">
+<style>
+:root {
+  --bg: #f4f6f9; --surface: #ffffff; --ink: #121a24; --muted: #5a6573; --line: #dde3ea;
+  --accent: #2a78d6; --bench: #8a8f98; --buy: #147a47; --buy-bg: #e3f3ea; --sell: #b8352a; --sell-bg: #fbe7e4;
+  --warn: #9a5b00; --warn-bg: #fbefd9; --neutral-bg: #eceff3;
+  --display: "IBM Plex Sans Condensed", "Arial Narrow", system-ui, sans-serif;
+  --body: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: "IBM Plex Mono", ui-monospace, "SFMono-Regular", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --bg: #0e131a; --surface: #151c25; --ink: #e5eaf0; --muted: #98a3b1; --line: #263140;
+    --accent: #5b9bf0; --bench: #7d8590; --buy: #4cc98a; --buy-bg: #12301f; --sell: #ff7a6b; --sell-bg: #3a1a17;
+    --warn: #f0b04a; --warn-bg: #36280e; --neutral-bg: #1e2733;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --bg: #0e131a; --surface: #151c25; --ink: #e5eaf0; --muted: #98a3b1; --line: #263140;
+  --accent: #5b9bf0; --bench: #7d8590; --buy: #4cc98a; --buy-bg: #12301f; --sell: #ff7a6b; --sell-bg: #3a1a17;
+  --warn: #f0b04a; --warn-bg: #36280e; --neutral-bg: #1e2733;
+}
+body { background: var(--bg); color: var(--ink); font: 15px/1.5 var(--body); }
+.wrap { max-width: 1180px; margin: 0 auto; padding-inline: 16px; padding-block: 20px 40px; display: grid; gap: 20px; }
+h1, h2 { font-family: var(--display); font-weight: 600; text-wrap: balance; margin: 0; }
+h1 { font-size: 1.9rem; letter-spacing: -0.01em; }
+h2 { font-size: 1.15rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 8px 16px; }
+.source { font-size: 0.85rem; padding: 4px 10px; border-radius: 999px; background: var(--warn-bg); color: var(--warn); font-weight: 600; }
+.source.real { background: var(--buy-bg); color: var(--buy); }
+.asof { color: var(--muted); font-size: 0.9rem; }
+.kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+.kpi { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 2px; }
+.kpi .value { font-family: var(--mono); font-size: 1.45rem; font-variant-numeric: tabular-nums; }
+.kpi .label, .label { font-size: 0.78rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); }
+.kpi .sub { font-size: 0.82rem; color: var(--muted); }
+.panel { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px; display: grid; gap: 12px; min-width: 0; }
+.chart svg { width: 100%; height: auto; display: block; }
+.grid { stroke: var(--line); stroke-width: 1; }
+.axis { fill: var(--muted); font: 11px var(--mono); }
+.line-fund { fill: none; stroke: var(--accent); stroke-width: 2.2; }
+.line-bench { fill: none; stroke: var(--bench); stroke-width: 1.4; }
+.dot-fund { fill: var(--accent); stroke: var(--surface); stroke-width: 2; }
+.end-label { fill: var(--ink); font: 600 12px var(--mono); }
+.end-label.muted { fill: var(--muted); font-weight: 400; }
+.legend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 0.85rem; color: var(--muted); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin-right: 6px; vertical-align: middle; background: var(--accent); }
+.legend span.bench::before { background: var(--bench); }
+.main { display: grid; grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.side { display: grid; gap: 20px; }
+@media (max-width: 860px) { .main { grid-template-columns: 1fr; } }
+.filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.filters button { font: 600 0.85rem var(--body); color: var(--ink); background: var(--neutral-bg); border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.filters button[aria-pressed="true"] { background: var(--ink); color: var(--surface); border-color: var(--ink); }
+.filters button:focus-visible, .ticket:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.tickets { display: grid; gap: 12px; }
+.ticket { border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; display: grid; gap: 8px; background: var(--surface); }
+.ticket-head, .alert-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; }
+.ticket-head time, .alert-head time { margin-left: auto; color: var(--muted); font: 0.85rem var(--mono); }
+.ticker { font: 600 1rem var(--mono); letter-spacing: 0.02em; }
+.chip { font-size: 0.75rem; font-weight: 700; letter-spacing: 0.04em; text-transform: uppercase; padding: 3px 9px; border-radius: 999px; background: var(--neutral-bg); color: var(--muted); white-space: nowrap; }
+.chip.buy { background: var(--buy-bg); color: var(--buy); }
+.chip.sell { background: var(--sell-bg); color: var(--sell); }
+.chip.warn { background: var(--warn-bg); color: var(--warn); }
+.reasons { margin: 0; padding-left: 18px; display: grid; gap: 4px; font-size: 0.92rem; }
+.history, .status { margin: 0; font-size: 0.92rem; display: grid; gap: 2px; }
+.portfolio-form, .sizing { display: grid; gap: 6px; padding: 10px 12px; border-radius: 10px; background: var(--neutral-bg); }
+.portfolio-form label, .sizing label { font-size: 0.9rem; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.portfolio-form input, .sizing input { font: 0.95rem var(--mono); width: 8.5em; padding: 4px 8px; border: 1px solid var(--line);
+  border-radius: 6px; background: var(--surface); color: var(--ink); }
+.advice { margin: 0; font-weight: 600; font-size: 0.95rem; }
+.advice:empty { display: none; }
+.alerts { list-style: none; margin: 0; padding: 0; display: grid; gap: 10px; }
+.alert { border-top: 1px solid var(--line); padding-top: 10px; }
+.alert:first-child { border-top: 0; padding-top: 0; }
+.alert p { margin: 6px 0 0; font-size: 0.9rem; }
+.score { font: 0.85rem var(--mono); color: var(--muted); }
+.bank { display: grid; gap: 4px; border-top: 1px solid var(--line); padding-top: 10px; }
+.bank:first-child { border-top: 0; padding-top: 0; }
+.bank-name { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; font-weight: 600; }
+.bank-figures { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; }
+.big { font: 600 1.35rem var(--mono); }
+.muted { color: var(--muted); }
+.small, .note { font-size: 0.82rem; }
+.note { color: var(--muted); margin: 0; }
+.empty { color: var(--muted); margin: 0; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 0.9rem; }
+th { text-align: left; font-size: 0.75rem; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); font-weight: 600; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+td { padding: 7px 8px; border-bottom: 1px solid var(--line); }
+.num { text-align: right; font-family: var(--mono); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.num.pos { color: var(--buy); }
+.num.neg { color: var(--sell); }
+h3.label { margin: 4px 0 0; }
+footer { color: var(--muted); font-size: 0.82rem; }
+@media (prefers-reduced-motion: no-preference) { .ticket { transition: border-color .15s; } .ticket:hover { border-color: var(--accent); } }
+</style>
+<div class="wrap">
+  <div class="top">
+    <h1>Desk Smart Money</h1>
+    <div class="top"><span class="source real">Données réelles</span><span class="asof">Situation au 18/12/2026 · actions américaines</span></div>
+  </div>
+  <section class="kpis" aria-label="État du fonds"><div class="kpi"><span class="label">Rendement annuel · backtest</span><span class="value">+21,5%</span><span class="sub">marché : +14,2%</span></div><div class="kpi"><span class="label">Pire perte · backtest</span><span class="value">-27,8%</span><span class="sub">marché : -33,8%</span></div><div class="kpi"><span class="label">Rendement / risque · backtest</span><span class="value">1,04</span><span class="sub">Sharpe · marché : 0,73</span></div><div class="kpi"><span class="label">Lignes · backtest</span><span class="value">12</span><span class="sub">actions 51% · S&amp;P 500 49%</span></div></section>
+  <section class="panel" aria-label="Portefeuille réel"><h2>Portefeuille réel · depuis le 15/10/2026</h2><p class="note">Démarré à zéro le 15/10/2026, 100 % en espèces. Il suit seulement les signaux publiés depuis : achat ou renforcement = la ligne est complétée jusqu'à un douzième du portefeuille ; allègement = rien ; vente = toute la ligne. L'argent non investi reste en espèces.</p><div class="bank-figures"><span class="big">-1,7%</span><span class="muted">depuis le départ · S&amp;P 500 -5,4% · 11 ligne(s) en actions · espèces 7%</span></div><h3 class="label">Lignes détenues · rendement de chaque action depuis l'achat</h3><div class="table-wrap"><table>
+<thead><tr><th>Titre</th><th class="num">Rendement</th><th class="num">Prix d'achat</th><th class="num">Cours</th><th class="num">Poids</th><th>Acheté le</th></tr></thead>
+<tbody><tr class='live-line' data-asset='VRSK' data-entry='188.760000'><td class='ticker'>VRSK</td><td class='lv-ret num pos'>+9,6%</td><td class='num'>188.76 $</td><td class='lv-px num'>206.91 $</td><td class='num'>9,3%</td><td>19/10/2026</td></tr><tr class='live-line' data-asset='PCG' data-entry='14.430000'><td class='ticker'>PCG</td><td class='lv-ret num pos'>+2,0%</td><td class='num'>14.43 $</td><td class='lv-px num'>14.72 $</td><td class='num'>8,7%</td><td>27/11/2026</td></tr><tr class='live-line' data-asset='VMRK' data-entry='64.750000'><td class='ticker'>VMRK</td><td class='lv-ret num pos'>+1,5%</td><td class='num'>64.75 $</td><td class='lv-px num'>65.72 $</td><td class='num'>8,7%</td><td>16/11/2026</td></tr><tr class='live-line' data-asset='BXP' data-entry='62.270000'><td class='ticker'>BXP</td><td class='lv-ret num pos'>+0,8%</td><td class='num'>62.27 $</td><td class='lv-px num'>62.75 $</td><td class='num'>8,4%</td><td>19/11/2026</td></tr><tr class='live-line' data-asset='O' data-entry='57.770000'><td class='ticker'>O</td><td class='lv-ret num pos'>+0,6%</td><td class='num'>57.77 $</td><td class='lv-px num'>58.14 $</td><td class='num'>8,4%</td><td>20/11/2026</td></tr><tr class='live-line' data-asset='PSA' data-entry='323.630000'><td class='ticker'>PSA</td><td class='lv-ret num pos'>+0,1%</td><td class='num'>323.63 $</td><td class='lv-px num'>324.05 $</td><td class='num'>8,4%</td><td>19/11/2026</td></tr><tr class='live-line' data-asset='AXON' data-entry='440.810000'><td class='ticker'>AXON</td><td class='lv-ret num '>+0,0%</td><td class='num'>440.81 $</td><td class='lv-px num'>440.81 $</td><td class='num'>8,3%</td><td>18/12/2026</td></tr><tr class='live-line' data-asset='VEEV' data-entry='276.220000'><td class='ticker'>VEEV</td><td class='lv-ret num neg'>-2,1%</td><td class='num'>276.22 $</td><td class='lv-px num'>270.53 $</td><td class='num'>8,3%</td><td>09/12/2026</td></tr><tr class='live-line' data-asset='AEP' data-entry='128.880000'><td class='ticker'>AEP</td><td class='lv-ret num neg'>-3,8%</td><td class='num'>128.88 $</td><td class='lv-px num'>124.00 $</td><td class='num'>8,2%</td><td>03/11/2026</td></tr><tr class='live-line' data-asset='WDAY' data-entry='172.240000'><td class='ticker'>WDAY</td><td class='lv-ret num neg'>-4,8%</td><td class='num'>172.24 $</td><td class='lv-px num'>164.01 $</td><td class='num'>8,1%</td><td>09/12/2026</td></tr><tr class='live-line' data-asset='EXC' data-entry='46.040000'><td class='ticker'>EXC</td><td class='lv-ret num neg'>-5,7%</td><td class='num'>46.04 $</td><td class='lv-px num'>43.43 $</td><td class='num'>8,1%</td><td>16/11/2026</td></tr></tbody></table></div>
+<p class="note" id='lv-summary'>Rendement moyen des lignes détenues : -0,1% ; 6 en gain, 4 en perte.</p>
+<p class="note" id='lv-status'>Cours de clôture du 18/12/2026 (mise à jour du matin). Pour les cours en direct, lancez le logiciel sur votre ordinateur : <code>python backtest/temps_reel.py</code>.</p><h3 class="label">Lignes vendues depuis le départ</h3><div class="table-wrap"><table>
+<thead><tr><th>Titre</th><th class="num">Rendement</th><th>Acheté le</th><th>Vendu le</th></tr></thead>
+<tbody><tr><td class='ticker'>XEL</td><td class='num neg'>-5,2%</td><td>16/11/2026</td><td>14/12/2026</td></tr><tr><td class='ticker'>CI</td><td class='num neg'>-10,1%</td><td>05/11/2026</td><td>20/11/2026</td></tr><tr><td class='ticker'>MET</td><td class='num neg'>-2,1%</td><td>15/10/2026</td><td>19/11/2026</td></tr><tr><td class='ticker'>NKE</td><td class='num pos'>+0,9%</td><td>26/10/2026</td><td>16/11/2026</td></tr></tbody></table></div><h3 class="label">Historique des mouvements</h3><div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Mouvement</th><th>Titre</th><th class="num">Prix</th></tr></thead>
+<tbody><tr><td>18/12/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>AXON</td><td class='num'>440.81 $</td></tr><tr><td>14/12/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>XEL</td><td class='num'>76.98 $</td></tr><tr><td>09/12/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>WDAY</td><td class='num'>172.24 $</td></tr><tr><td>09/12/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>VEEV</td><td class='num'>276.22 $</td></tr><tr><td>27/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>PCG</td><td class='num'>14.43 $</td></tr><tr><td>20/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>O</td><td class='num'>57.77 $</td></tr><tr><td>20/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>CI</td><td class='num'>269.33 $</td></tr><tr><td>19/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>BXP</td><td class='num'>62.27 $</td></tr><tr><td>19/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>PSA</td><td class='num'>323.63 $</td></tr><tr><td>19/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>MET</td><td class='num'>97.60 $</td></tr><tr><td>16/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>EXC</td><td class='num'>46.04 $</td></tr><tr><td>16/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>XEL</td><td class='num'>81.21 $</td></tr><tr><td>16/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>VMRK</td><td class='num'>64.75 $</td></tr><tr><td>16/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>NKE</td><td class='num'>37.83 $</td></tr><tr><td>05/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>CI</td><td class='num'>299.74 $</td></tr><tr><td>03/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>AEP</td><td class='num'>128.88 $</td></tr><tr><td>26/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>NKE</td><td class='num'>37.48 $</td></tr><tr><td>19/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>VRSK</td><td class='num'>188.76 $</td></tr><tr><td>15/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>MET</td><td class='num'>99.68 $</td></tr></tbody></table></div></section>
+  <section class="panel" aria-label="Portefeuille d'essai"><h2>Portefeuille d'essai · fonds OU radar · depuis le 15/10/2026</h2><p class="note">Essai, sans effet sur le fonds. Même départ et mêmes règles que le portefeuille réel (à zéro le 15/10/2026, un douzième par ligne, vente = toute la ligne), mais les places libres sont prises par les alertes d'accumulation du radar des grands acteurs (les plus fortes d'abord). Vente : décision du fonds, distribution confirmée selon ses règles, ou perte critique. Sur le backtest 2016-2026, ce mélange a rapporté +29 % par an (fonds seul : +23 %) pour une pire chute équivalente ; on vérifie ici s'il fait mieux en vrai.</p><div class="bank-figures"><span class="big">-4,5%</span><span class="muted">depuis le départ · portefeuille réel -1,7% · S&amp;P 500 -5,4% · 12 ligne(s) en actions · espèces 0%</span></div><h3 class="label">Lignes détenues · rendement de chaque action depuis l'achat</h3><div class="table-wrap"><table>
+<thead><tr><th>Titre</th><th class="num">Rendement</th><th class="num">Prix d'achat</th><th class="num">Cours</th><th class="num">Poids</th><th>Acheté le</th></tr></thead>
+<tbody><tr class='essai-line' data-asset='LBTYA' data-entry='9.940000'><td class='ticker'>LBTYA</td><td class='lv-ret num pos'>+19,5%</td><td class='num'>9.94 $</td><td class='lv-px num'>11.88 $</td><td class='num'>7,8%</td><td>23/11/2026</td></tr><tr class='essai-line' data-asset='PCG' data-entry='12.980000'><td class='ticker'>PCG</td><td class='lv-ret num pos'>+13,4%</td><td class='num'>12.98 $</td><td class='lv-px num'>14.72 $</td><td class='num'>9,9%</td><td>22/10/2026</td></tr><tr class='essai-line' data-asset='VRSK' data-entry='188.760000'><td class='ticker'>VRSK</td><td class='lv-ret num pos'>+9,6%</td><td class='num'>188.76 $</td><td class='lv-px num'>206.91 $</td><td class='num'>9,5%</td><td>19/10/2026</td></tr><tr class='essai-line' data-asset='AXON' data-entry='414.610000'><td class='ticker'>AXON</td><td class='lv-ret num pos'>+6,3%</td><td class='num'>414.61 $</td><td class='lv-px num'>440.81 $</td><td class='num'>8,0%</td><td>17/12/2026</td></tr><tr class='essai-line' data-asset='MTD' data-entry='1625.730000'><td class='ticker'>MTD</td><td class='lv-ret num pos'>+2,5%</td><td class='num'>1,625.73 $</td><td class='lv-px num'>1,666.55 $</td><td class='num'>8,9%</td><td>19/10/2026</td></tr><tr class='essai-line' data-asset='VMRK' data-entry='64.750000'><td class='ticker'>VMRK</td><td class='lv-ret num pos'>+1,5%</td><td class='num'>64.75 $</td><td class='lv-px num'>65.72 $</td><td class='num'>8,5%</td><td>16/11/2026</td></tr><tr class='essai-line' data-asset='BXP' data-entry='62.270000'><td class='ticker'>BXP</td><td class='lv-ret num pos'>+0,8%</td><td class='num'>62.27 $</td><td class='lv-px num'>62.75 $</td><td class='num'>8,2%</td><td>19/11/2026</td></tr><tr class='essai-line' data-asset='PSA' data-entry='323.630000'><td class='ticker'>PSA</td><td class='lv-ret num pos'>+0,1%</td><td class='num'>323.63 $</td><td class='lv-px num'>324.05 $</td><td class='num'>8,2%</td><td>19/11/2026</td></tr><tr class='essai-line' data-asset='SHOP' data-entry='168.260000'><td class='ticker'>SHOP</td><td class='lv-ret num neg'>-1,5%</td><td class='num'>168.26 $</td><td class='lv-px num'>165.71 $</td><td class='num'>8,1%</td><td>16/12/2026</td></tr><tr class='essai-line' data-asset='AEP' data-entry='128.880000'><td class='ticker'>AEP</td><td class='lv-ret num neg'>-3,8%</td><td class='num'>128.88 $</td><td class='lv-px num'>124.00 $</td><td class='num'>8,2%</td><td>03/11/2026</td></tr><tr class='essai-line' data-asset='WCN' data-entry='180.430000'><td class='ticker'>WCN</td><td class='lv-ret num neg'>-6,0%</td><td class='num'>180.43 $</td><td class='lv-px num'>169.62 $</td><td class='num'>7,3%</td><td>19/11/2026</td></tr><tr class='essai-line' data-asset='VFC' data-entry='20.860000'><td class='ticker'>VFC</td><td class='lv-ret num neg'>-12,5%</td><td class='num'>20.86 $</td><td class='lv-px num'>18.26 $</td><td class='num'>7,3%</td><td>18/11/2026</td></tr></tbody></table></div>
+<p class="note">Rendement moyen des lignes détenues : +2,5% ; 8 en gain, 4 en perte.</p>
+<p class="note">Cours de clôture du 18/12/2026 (mise à jour du matin).</p><h3 class="label">Lignes vendues depuis le départ</h3><div class="table-wrap"><table>
+<thead><tr><th>Titre</th><th class="num">Rendement</th><th>Acheté le</th><th>Vendu le</th></tr></thead>
+<tbody><tr><td class='ticker'>VST</td><td class='num neg'>-13,0%</td><td>19/10/2026</td><td>16/12/2026</td></tr><tr><td class='ticker'>TJX</td><td class='num neg'>-5,4%</td><td>15/10/2026</td><td>15/12/2026</td></tr><tr><td class='ticker'>ILMN</td><td class='num neg'>-24,3%</td><td>26/10/2026</td><td>23/11/2026</td></tr><tr><td class='ticker'>MET</td><td class='num neg'>-2,1%</td><td>15/10/2026</td><td>19/11/2026</td></tr><tr><td class='ticker'>IDXX</td><td class='num neg'>-1,3%</td><td>04/11/2026</td><td>19/11/2026</td></tr><tr><td class='ticker'>AMT</td><td class='num neg'>-7,0%</td><td>04/11/2026</td><td>19/11/2026</td></tr><tr><td class='ticker'>AGCO</td><td class='num neg'>-4,0%</td><td>03/11/2026</td><td>18/11/2026</td></tr><tr><td class='ticker'>NKE</td><td class='num pos'>+0,9%</td><td>26/10/2026</td><td>16/11/2026</td></tr><tr><td class='ticker'>TWLO</td><td class='num neg'>-21,8%</td><td>15/10/2026</td><td>03/11/2026</td></tr></tbody></table></div><h3 class="label">Historique des mouvements</h3><div class="table-wrap"><table>
+<thead><tr><th>Date</th><th>Mouvement</th><th>Titre</th><th class="num">Prix</th></tr></thead>
+<tbody><tr><td>17/12/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>AXON</td><td class='num'>414.61 $</td></tr><tr><td>16/12/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>SHOP</td><td class='num'>168.26 $</td></tr><tr><td>16/12/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>VST</td><td class='num'>130.27 $</td></tr><tr><td>15/12/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>TJX</td><td class='num'>136.29 $</td></tr><tr><td>23/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>LBTYA</td><td class='num'>9.94 $</td></tr><tr><td>23/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>ILMN</td><td class='num'>205.28 $</td></tr><tr><td>19/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>WCN</td><td class='num'>180.43 $</td></tr><tr><td>19/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>PSA</td><td class='num'>323.63 $</td></tr><tr><td>19/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>BXP</td><td class='num'>62.27 $</td></tr><tr><td>19/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>AMT</td><td class='num'>181.15 $</td></tr><tr><td>19/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>IDXX</td><td class='num'>689.65 $</td></tr><tr><td>19/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>MET</td><td class='num'>97.60 $</td></tr><tr><td>18/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>AGCO</td><td class='num'>106.43 $</td></tr><tr><td>18/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>VFC</td><td class='num'>20.86 $</td></tr><tr><td>16/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>VMRK</td><td class='num'>64.75 $</td></tr><tr><td>16/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>NKE</td><td class='num'>37.83 $</td></tr><tr><td>04/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>AMT</td><td class='num'>194.86 $</td></tr><tr><td>04/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>IDXX</td><td class='num'>698.55 $</td></tr><tr><td>03/11/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>AGCO</td><td class='num'>110.87 $</td></tr><tr><td>03/11/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>AEP</td><td class='num'>128.88 $</td></tr><tr><td>03/11/2026</td><td><span class='chip sell'>VENTE</span></td><td class='ticker'>TWLO</td><td class='num'>213.77 $</td></tr><tr><td>26/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>ILMN</td><td class='num'>271.04 $</td></tr><tr><td>26/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>NKE</td><td class='num'>37.48 $</td></tr><tr><td>22/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>PCG</td><td class='num'>12.98 $</td></tr><tr><td>19/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>MTD</td><td class='num'>1,625.73 $</td></tr><tr><td>19/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>VST</td><td class='num'>149.70 $</td></tr><tr><td>19/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>VRSK</td><td class='num'>188.76 $</td></tr><tr><td>15/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>TJX</td><td class='num'>144.07 $</td></tr><tr><td>15/10/2026</td><td><span class='chip buy'>ACHAT · RADAR</span></td><td class='ticker'>TWLO</td><td class='num'>273.40 $</td></tr><tr><td>15/10/2026</td><td><span class='chip buy'>ACHAT</span></td><td class='ticker'>MET</td><td class='num'>99.68 $</td></tr></tbody></table></div></section>
+  <section class="panel chart" aria-label="Courbe du fonds">
+    <h2>Backtest depuis 2016 · le fonds face au marché</h2>
+    <svg viewBox="0 0 640 200" role="img" aria-label="Valeur du fonds et du marché, base 100">
+  <line x1="44" x2="570" y1="174.0" y2="174.0" class="grid"/><text x="38" y="178.0" class="axis" text-anchor="end">50</text><line x1="44" x2="570" y1="165.5" y2="165.5" class="grid"/><text x="38" y="169.5" class="axis" text-anchor="end">100</text><line x1="44" x2="570" y1="156.9" y2="156.9" class="grid"/><text x="38" y="160.9" class="axis" text-anchor="end">150</text><line x1="44" x2="570" y1="148.4" y2="148.4" class="grid"/><text x="38" y="152.4" class="axis" text-anchor="end">200</text><line x1="44" x2="570" y1="139.9" y2="139.9" class="grid"/><text x="38" y="143.9" class="axis" text-anchor="end">250</text><line x1="44" x2="570" y1="131.4" y2="131.4" class="grid"/><text x="38" y="135.4" class="axis" text-anchor="end">300</text><line x1="44" x2="570" y1="122.8" y2="122.8" class="grid"/><text x="38" y="126.8" class="axis" text-anchor="end">350</text><line x1="44" x2="570" y1="114.3" y2="114.3" class="grid"/><text x="38" y="118.3" class="axis" text-anchor="end">400</text><line x1="44" x2="570" y1="105.8" y2="105.8" class="grid"/><text x="38" y="109.8" class="axis" text-anchor="end">450</text><line x1="44" x2="570" y1="97.3" y2="97.3" class="grid"/><text x="38" y="101.3" class="axis" text-anchor="end">500</text><line x1="44" x2="570" y1="88.7" y2="88.7" class="grid"/><text x="38" y="92.7" class="axis" text-anchor="end">550</text><line x1="44" x2="570" y1="80.2" y2="80.2" class="grid"/><text x="38" y="84.2" class="axis" text-anchor="end">600</text><line x1="44" x2="570" y1="71.7" y2="71.7" class="grid"/><text x="38" y="75.7" class="axis" text-anchor="end">650</text><line x1="44" x2="570" y1="63.2" y2="63.2" class="grid"/><text x="38" y="67.2" class="axis" text-anchor="end">700</text><line x1="44" x2="570" y1="54.6" y2="54.6" class="grid"/><text x="38" y="58.6" class="axis" text-anchor="end">750</text><line x1="44" x2="570" y1="46.1" y2="46.1" class="grid"/><text x="38" y="50.1" class="axis" text-anchor="end">800</text><line x1="44" x2="570" y1="37.6" y2="37.6" class="grid"/><text x="38" y="41.6" class="axis" text-anchor="end">850</text><line x1="44" x2="570" y1="29.1" y2="29.1" class="grid"/><text x="38" y="33.1" class="axis" text-anchor="end">900</text><line x1="44" x2="570" y1="20.5" y2="20.5" class="grid"/><text x="38" y="24.5" class="axis" text-anchor="end">950</text><line x1="44" x2="570" y1="12.0" y2="12.0" class="grid"/><text x="38" y="16.0" class="axis" text-anchor="end">1000</text><text x="44.0" y="194" class="axis" text-anchor="middle">2016</text><text x="91.0" y="194" class="axis" text-anchor="middle">2017</text><text x="139.8" y="194" class="axis" text-anchor="middle">2018</text><text x="187.7" y="194" class="axis" text-anchor="middle">2019</text><text x="235.6" y="194" class="axis" text-anchor="middle">2020</text><text x="283.5" y="194" class="axis" text-anchor="middle">2021</text><text x="331.4" y="194" class="axis" text-anchor="middle">2022</text><text x="379.3" y="194" class="axis" text-anchor="middle">2023</text><text x="428.1" y="194" class="axis" text-anchor="middle">2024</text><text x="476.0" y="194" class="axis" text-anchor="middle">2025</text><text x="523.9" y="194" class="axis" text-anchor="middle">2026</text>
+  <path d="M44.0,166.2 L44.9,166.6 L45.8,166.4 L46.8,166.1 L47.7,166.6 L48.6,166.7 L49.5,166.2 L50.4,166.0 L51.4,165.5 L52.3,165.3 L53.2,165.2 L54.1,165.3 L55.1,165.0 L56.0,165.2 L56.9,164.9 L57.8,164.8 L58.7,165.0 L59.7,165.1 L60.6,165.2 L61.5,165.1 L62.4,164.7 L63.3,164.7 L64.3,164.7 L65.2,164.9 L66.1,165.2 L67.0,164.6 L68.0,164.4 L68.9,164.1 L69.8,164.0 L70.7,164.0 L71.6,163.9 L72.6,163.9 L73.5,163.9 L74.4,164.0 L75.3,163.9 L76.2,164.3 L77.2,164.2 L78.1,164.0 L79.0,164.0 L79.9,164.1 L80.8,164.3 L81.8,164.2 L82.7,164.3 L83.6,164.7 L84.5,164.0 L85.5,163.8 L86.4,163.5 L87.3,163.7 L88.2,163.1 L89.1,163.1 L90.1,163.1 L91.0,163.3 L91.9,162.9 L92.8,163.0 L93.7,163.0 L94.7,162.8 L95.6,162.8 L96.5,162.6 L97.4,162.3 L98.4,162.1 L99.3,162.0 L100.2,162.0 L101.1,162.0 L102.0,162.3 L103.0,162.1 L103.9,162.2 L104.8,162.4 L105.7,162.2 L106.6,161.9 L107.6,161.8 L108.5,161.8 L109.4,161.9 L110.3,161.6 L111.2,161.4 L112.2,161.4 L113.1,161.4 L114.0,161.4 L114.9,161.5 L115.9,161.5 L116.8,161.2 L117.7,161.1 L118.6,161.0 L119.5,161.0 L120.5,161.3 L121.4,161.4 L122.3,161.3 L123.2,161.0 L124.1,161.1 L125.1,160.7 L126.0,160.7 L126.9,160.6 L127.8,160.3 L128.7,160.2 L129.7,160.0 L130.6,160.0 L131.5,159.9 L132.4,160.0 L133.4,160.0 L134.3,159.8 L135.2,159.4 L136.1,159.3 L137.0,159.1 L138.0,159.0 L138.9,159.1 L139.8,158.5 L140.7,158.1 L141.6,157.9 L142.6,157.3 L143.5,158.3 L144.4,159.5 L145.3,158.5 L146.3,158.4 L147.2,158.9 L148.1,158.0 L149.0,158.3 L149.9,159.8 L150.9,159.3 L151.8,159.6 L152.7,159.1 L153.6,159.0 L154.5,159.0 L155.5,159.1 L156.4,158.5 L157.3,158.6 L158.2,158.5 L159.1,158.4 L160.1,158.0 L161.0,158.1 L161.9,158.3 L162.8,158.6 L163.8,158.2 L164.7,157.9 L165.6,157.8 L166.5,157.7 L167.4,157.5 L168.4,157.5 L169.3,157.4 L170.2,157.2 L171.1,156.9 L172.0,157.2 L173.0,156.9 L173.9,156.6 L174.8,156.8 L175.7,157.0 L176.7,158.1 L177.6,158.0 L178.5,159.0 L179.4,158.4 L180.3,157.9 L181.3,158.3 L182.2,159.2 L183.1,158.1 L184.0,159.2 L184.9,159.4 L185.9,161.1 L186.8,160.4 L187.7,160.0 L188.6,159.5 L189.5,158.8 L190.5,158.8 L191.4,158.4 L192.3,158.4 L193.2,157.8 L194.2,157.6 L195.1,157.5 L196.0,158.1 L196.9,157.3 L197.8,157.5 L198.8,157.2 L199.7,156.7 L200.6,156.5 L201.5,156.6 L202.4,156.3 L203.4,156.2 L204.3,156.7 L205.2,156.9 L206.1,157.2 L207.1,157.9 L208.0,156.8 L208.9,156.6 L209.8,156.1 L210.7,156.2 L211.7,155.7 L212.6,155.5 L213.5,155.8 L214.4,155.4 L215.3,156.2 L216.3,156.3 L217.2,156.5 L218.1,156.9 L219.0,156.2 L219.9,155.7 L220.9,155.4 L221.8,155.6 L222.7,155.8 L223.6,155.9 L224.6,155.7 L225.5,155.6 L226.4,155.3 L227.3,154.8 L228.2,154.6 L229.2,154.3 L230.1,154.4 L231.0,154.1 L231.9,154.1 L232.8,153.8 L233.8,153.4 L234.7,153.2 L235.6,153.2 L236.5,152.9 L237.5,152.4 L238.4,152.7 L239.3,153.3 L240.2,152.3 L241.1,151.9 L242.1,152.2 L243.0,155.6 L243.9,155.5 L244.8,158.0 L245.7,161.6 L246.7,159.3 L247.6,159.9 L248.5,157.1 L249.4,156.3 L250.3,156.7 L251.3,156.7 L252.2,155.8 L253.1,156.4 L254.0,155.5 L255.0,154.7 L255.9,153.3 L256.8,154.7 L257.7,154.2 L258.6,155.0 L259.6,153.9 L260.5,153.4 L261.4,153.0 L262.3,153.1 L263.2,152.6 L264.2,151.8 L265.1,151.6 L266.0,151.4 L266.9,150.4 L267.8,151.1 L268.8,151.9 L269.7,152.0 L270.6,152.2 L271.5,151.8 L272.5,150.6 L273.4,150.5 L274.3,150.7 L275.2,152.4 L276.1,150.3 L277.1,149.5 L278.0,149.8 L278.9,149.0 L279.8,148.5 L280.7,148.8 L281.7,148.4 L282.6,148.4 L283.5,147.9 L284.4,147.2 L285.4,147.8 L286.3,147.1 L287.2,148.3 L288.1,146.7 L289.0,146.2 L290.0,146.4 L290.9,147.4 L291.8,147.0 L292.7,146.1 L293.6,146.4 L294.6,145.8 L295.5,145.3 L296.4,144.3 L297.3,143.8 L298.2,143.8 L299.2,143.8 L300.1,143.3 L301.0,143.9 L301.9,144.0 L302.9,143.5 L303.8,143.3 L304.7,143.1 L305.6,143.9 L306.5,142.8 L307.5,142.1 L308.4,142.0 L309.3,142.3 L310.2,141.5 L311.1,141.7 L312.1,141.3 L313.0,141.0 L313.9,141.2 L314.8,140.6 L315.8,140.3 L316.7,141.0 L317.6,141.3 L318.5,141.0 L319.4,141.9 L320.4,141.6 L321.3,140.9 L322.2,140.2 L323.1,139.6 L324.0,138.7 L325.0,138.9 L325.9,138.7 L326.8,139.6 L327.7,140.2 L328.6,138.5 L329.6,139.4 L330.5,138.4 L331.4,138.0 L332.3,138.8 L333.3,138.9 L334.2,141.5 L335.1,141.1 L336.0,140.5 L336.9,141.2 L337.9,141.8 L338.8,141.5 L339.7,142.0 L340.6,143.1 L341.5,140.7 L342.5,139.9 L343.4,139.9 L344.3,140.4 L345.2,141.3 L346.2,142.5 L347.1,143.8 L348.0,143.8 L348.9,144.7 L349.8,145.9 L350.8,143.5 L351.7,143.9 L352.6,145.9 L353.5,148.0 L354.4,145.7 L355.4,146.5 L356.3,145.8 L357.2,146.1 L358.1,145.2 L359.0,143.6 L360.0,143.5 L360.9,142.2 L361.8,142.6 L362.7,144.2 L363.7,145.5 L364.6,144.1 L365.5,146.0 L366.4,147.6 L367.3,148.6 L368.3,148.1 L369.2,148.6 L370.1,147.0 L371.0,145.6 L371.9,146.8 L372.9,144.7 L373.8,145.0 L374.7,144.4 L375.6,143.9 L376.5,145.2 L377.5,146.0 L378.4,146.0 L379.3,146.1 L380.2,145.5 L381.2,144.6 L382.1,144.8 L383.0,143.9 L383.9,143.2 L384.8,143.6 L385.8,143.7 L386.7,144.8 L387.6,144.0 L388.5,145.8 L389.4,145.2 L390.4,144.7 L391.3,143.4 L392.2,143.4 L393.1,143.1 L394.1,143.1 L395.0,142.7 L395.9,143.1 L396.8,143.2 L397.7,142.5 L398.7,142.3 L399.6,141.6 L400.5,141.4 L401.4,140.3 L402.3,140.9 L403.3,140.0 L404.2,140.4 L405.1,139.4 L406.0,139.1 L406.9,138.7 L407.9,139.6 L408.8,139.7 L409.7,140.6 L410.6,140.3 L411.6,139.2 L412.5,139.8 L413.4,139.8 L414.3,141.1 L415.2,141.3 L416.2,141.1 L417.1,141.0 L418.0,141.9 L418.9,143.0 L419.8,140.6 L420.8,140.1 L421.7,139.1 L422.6,138.7 L423.5,138.3 L424.5,138.2 L425.4,137.1 L426.3,136.7 L427.2,136.5 L428.1,137.3 L429.1,136.4 L430.0,135.9 L430.9,135.4 L431.8,134.7 L432.7,134.0 L433.7,134.2 L434.6,133.4 L435.5,132.9 L436.4,133.0 L437.3,133.1 L438.3,131.9 L439.2,131.8 L440.1,132.2 L441.0,133.0 L442.0,134.5 L442.9,133.2 L443.8,132.9 L444.7,132.0 L445.6,131.1 L446.6,131.1 L447.5,131.3 L448.4,130.7 L449.3,129.9 L450.2,129.5 L451.2,129.5 L452.1,128.5 L453.0,128.0 L453.9,129.1 L454.9,129.5 L455.8,130.6 L456.7,130.6 L457.6,128.6 L458.5,127.8 L459.5,127.6 L460.4,129.9 L461.3,127.8 L462.2,127.0 L463.1,126.7 L464.1,126.6 L465.0,125.9 L465.9,125.4 L466.8,126.0 L467.7,126.8 L468.7,124.1 L469.6,125.3 L470.5,124.4 L471.4,123.7 L472.4,123.2 L473.3,123.5 L474.2,124.6 L475.1,124.2 L476.0,124.5 L477.0,125.6 L477.9,124.0 L478.8,123.0 L479.7,123.6 L480.6,123.7 L481.6,122.8 L482.5,123.7 L483.4,124.3 L484.3,126.1 L485.3,127.4 L486.2,127.1 L487.1,127.9 L488.0,132.9 L488.9,130.1 L489.9,130.8 L490.8,128.4 L491.7,126.8 L492.6,127.1 L493.5,124.1 L494.5,125.6 L495.4,124.6 L496.3,123.6 L497.2,123.9 L498.1,123.9 L499.1,121.9 L500.0,120.9 L500.9,121.1 L501.8,120.7 L502.8,119.7 L503.7,121.2 L504.6,119.7 L505.5,119.1 L506.4,118.9 L507.4,118.9 L508.3,118.7 L509.2,117.7 L510.1,116.9 L511.0,117.1 L512.0,116.4 L512.9,118.0 L513.8,116.9 L514.7,115.6 L515.6,115.1 L516.6,116.2 L517.5,116.1 L518.4,117.4 L519.3,115.0 L520.3,114.8 L521.2,115.1 L522.1,115.1 L523.0,114.1 L523.9,114.8 L524.9,113.7 L525.8,114.0 L526.7,114.2 L527.6,113.9 L528.5,114.1 L529.5,114.9 L530.4,114.2 L531.3,114.5 L532.2,115.9 L533.2,116.9 L534.1,118.1 L535.0,119.5 L535.9,117.3 L536.8,115.0 L537.8,111.9 L538.7,111.6 L539.6,110.9 L540.5,109.2 L541.4,109.0 L542.4,108.4 L543.3,107.3 L544.2,109.2 L545.1,108.8 L546.0,108.1 L547.0,109.9 L547.9,108.3 L548.8,107.3 L549.7,108.4 L550.7,108.9 L551.6,108.1 L552.5,105.5 L553.4,105.2 L554.3,106.2 L555.3,105.8 L556.2,105.8 L557.1,106.4 L558.0,106.4 L558.9,105.5 L559.9,105.6 L560.8,104.7 L561.7,106.3 L562.6,106.6 L563.6,107.0 L564.5,109.1 L565.4,107.2 L566.3,113.6 L567.2,109.8 L568.2,109.8 L569.1,112.1 L570.0,109.6" class="line-bench"/>
+  <path d="M44.0,166.2 L44.9,166.6 L45.8,166.4 L46.8,166.1 L47.7,166.6 L48.6,166.7 L49.5,166.2 L50.4,166.0 L51.4,165.5 L52.3,165.3 L53.2,165.2 L54.1,165.3 L55.1,165.0 L56.0,165.2 L56.9,164.9 L57.8,164.8 L58.7,165.0 L59.7,165.1 L60.6,165.2 L61.5,165.1 L62.4,164.7 L63.3,164.7 L64.3,164.7 L65.2,164.9 L66.1,165.2 L67.0,164.6 L68.0,164.4 L68.9,164.1 L69.8,164.0 L70.7,164.0 L71.6,163.9 L72.6,163.9 L73.5,163.9 L74.4,164.0 L75.3,163.9 L76.2,164.3 L77.2,164.2 L78.1,164.0 L79.0,164.0 L79.9,164.1 L80.8,164.3 L81.8,164.2 L82.7,164.3 L83.6,164.7 L84.5,164.0 L85.5,163.8 L86.4,163.5 L87.3,163.7 L88.2,163.1 L89.1,163.1 L90.1,163.1 L91.0,163.3 L91.9,162.9 L92.8,163.0 L93.7,163.0 L94.7,162.8 L95.6,162.8 L96.5,162.6 L97.4,162.3 L98.4,162.1 L99.3,162.0 L100.2,162.0 L101.1,162.0 L102.0,162.3 L103.0,162.1 L103.9,162.2 L104.8,162.4 L105.7,162.2 L106.6,161.9 L107.6,161.8 L108.5,161.8 L109.4,161.9 L110.3,161.6 L111.2,161.4 L112.2,161.4 L113.1,161.4 L114.0,161.4 L114.9,161.5 L115.9,161.5 L116.8,161.2 L117.7,161.1 L118.6,161.0 L119.5,161.0 L120.5,161.3 L121.4,161.4 L122.3,161.3 L123.2,161.0 L124.1,161.1 L125.1,160.7 L126.0,160.7 L126.9,160.6 L127.8,160.3 L128.7,160.2 L129.7,160.0 L130.6,160.0 L131.5,159.9 L132.4,160.0 L133.4,160.0 L134.3,159.8 L135.2,159.4 L136.1,159.3 L137.0,159.1 L138.0,159.0 L138.9,159.1 L139.8,158.5 L140.7,158.1 L141.6,157.9 L142.6,157.3 L143.5,158.3 L144.4,159.5 L145.3,158.5 L146.3,158.4 L147.2,158.9 L148.1,158.0 L149.0,158.3 L149.9,159.8 L150.9,159.3 L151.8,159.6 L152.7,159.1 L153.6,159.0 L154.5,159.0 L155.5,159.1 L156.4,158.5 L157.3,158.6 L158.2,158.5 L159.1,158.4 L160.1,158.0 L161.0,158.1 L161.9,158.3 L162.8,158.6 L163.8,158.2 L164.7,157.9 L165.6,157.8 L166.5,157.7 L167.4,157.5 L168.4,157.5 L169.3,157.4 L170.2,157.1 L171.1,157.1 L172.0,157.3 L173.0,157.0 L173.9,156.9 L174.8,156.8 L175.7,156.9 L176.7,157.9 L177.6,158.1 L178.5,159.1 L179.4,158.6 L180.3,158.2 L181.3,158.9 L182.2,159.5 L183.1,158.8 L184.0,159.2 L184.9,159.4 L185.9,160.8 L186.8,160.7 L187.7,160.5 L188.6,159.9 L189.5,159.4 L190.5,159.5 L191.4,159.2 L192.3,159.1 L193.2,158.6 L194.2,158.3 L195.1,158.4 L196.0,158.7 L196.9,158.0 L197.8,157.8 L198.8,157.6 L199.7,157.1 L200.6,157.0 L201.5,157.3 L202.4,157.1 L203.4,156.9 L204.3,157.5 L205.2,157.3 L206.1,157.8 L207.1,158.4 L208.0,157.6 L208.9,157.4 L209.8,157.1 L210.7,157.4 L211.7,156.9 L212.6,156.8 L213.5,157.2 L214.4,157.0 L215.3,157.1 L216.3,156.8 L217.2,156.9 L218.1,156.9 L219.0,155.9 L219.9,155.3 L220.9,155.3 L221.8,155.5 L222.7,156.1 L223.6,156.1 L224.6,156.0 L225.5,156.0 L226.4,155.3 L227.3,155.2 L228.2,155.3 L229.2,155.1 L230.1,155.8 L231.0,155.5 L231.9,155.3 L232.8,155.0 L233.8,154.1 L234.7,154.0 L235.6,153.7 L236.5,153.1 L237.5,152.4 L238.4,152.3 L239.3,153.3 L240.2,152.3 L241.1,151.1 L242.1,151.3 L243.0,154.6 L243.9,154.9 L244.8,158.3 L245.7,159.4 L246.7,158.8 L247.6,159.2 L248.5,158.5 L249.4,158.1 L250.3,157.8 L251.3,158.0 L252.2,157.4 L253.1,157.3 L254.0,156.5 L255.0,155.8 L255.9,153.4 L256.8,154.0 L257.7,152.8 L258.6,153.1 L259.6,151.9 L260.5,151.3 L261.4,151.9 L262.3,151.9 L263.2,150.3 L264.2,150.2 L265.1,150.1 L266.0,149.2 L266.9,148.2 L267.8,147.3 L268.8,147.4 L269.7,146.0 L270.6,144.5 L271.5,143.4 L272.5,142.0 L273.4,141.7 L274.3,141.6 L275.2,143.1 L276.1,140.5 L277.1,139.6 L278.0,138.8 L278.9,136.8 L279.8,134.5 L280.7,134.7 L281.7,134.7 L282.6,134.6 L283.5,134.2 L284.4,130.8 L285.4,131.3 L286.3,131.2 L287.2,133.8 L288.1,130.2 L289.0,128.8 L290.0,127.1 L290.9,129.0 L291.8,126.9 L292.7,124.9 L293.6,126.5 L294.6,126.9 L295.5,126.4 L296.4,126.2 L297.3,125.4 L298.2,126.4 L299.2,124.7 L300.1,122.8 L301.0,124.1 L301.9,125.3 L302.9,124.2 L303.8,122.2 L304.7,122.2 L305.6,124.2 L306.5,122.4 L307.5,122.6 L308.4,122.8 L309.3,124.2 L310.2,123.2 L311.1,122.8 L312.1,121.3 L313.0,120.3 L313.9,121.9 L314.8,119.9 L315.8,119.1 L316.7,120.6 L317.6,120.5 L318.5,120.0 L319.4,121.8 L320.4,120.9 L321.3,119.9 L322.2,119.3 L323.1,119.5 L324.0,118.8 L325.0,119.6 L325.9,119.6 L326.8,120.9 L327.7,122.8 L328.6,120.0 L329.6,120.1 L330.5,119.0 L331.4,118.4 L332.3,120.7 L333.3,121.3 L334.2,124.4 L335.1,124.6 L336.0,124.2 L336.9,123.6 L337.9,124.1 L338.8,123.5 L339.7,123.1 L340.6,123.9 L341.5,122.0 L342.5,119.9 L343.4,119.9 L344.3,119.7 L345.2,120.2 L346.2,121.6 L347.1,123.0 L348.0,122.5 L348.9,123.7 L349.8,124.5 L350.8,119.9 L351.7,119.9 L352.6,120.9 L353.5,129.1 L354.4,128.2 L355.4,128.7 L356.3,128.2 L357.2,129.0 L358.1,128.6 L359.0,127.8 L360.0,125.4 L360.9,123.3 L361.8,124.7 L362.7,126.3 L363.7,128.1 L364.6,125.3 L365.5,127.7 L366.4,131.0 L367.3,131.4 L368.3,130.7 L369.2,131.0 L370.1,130.2 L371.0,129.8 L371.9,130.1 L372.9,129.6 L373.8,129.8 L374.7,129.8 L375.6,129.9 L376.5,131.9 L377.5,132.9 L378.4,132.7 L379.3,132.4 L380.2,130.0 L381.2,127.7 L382.1,128.1 L383.0,127.3 L383.9,127.2 L384.8,127.9 L385.8,128.1 L386.7,129.7 L387.6,127.5 L388.5,130.5 L389.4,130.7 L390.4,130.4 L391.3,127.9 L392.2,128.9 L393.1,128.2 L394.1,128.1 L395.0,128.4 L395.9,128.1 L396.8,127.5 L397.7,127.3 L398.7,127.0 L399.6,126.0 L400.5,125.4 L401.4,123.4 L402.3,124.3 L403.3,122.8 L404.2,123.5 L405.1,120.9 L406.0,120.1 L406.9,119.5 L407.9,117.6 L408.8,120.1 L409.7,121.2 L410.6,121.0 L411.6,119.1 L412.5,120.0 L413.4,120.3 L414.3,122.2 L415.2,121.8 L416.2,121.3 L417.1,120.8 L418.0,122.6 L418.9,124.2 L419.8,120.0 L420.8,119.4 L421.7,118.1 L422.6,118.0 L423.5,117.5 L424.5,118.8 L425.4,117.8 L426.3,117.6 L427.2,117.7 L428.1,119.8 L429.1,119.0 L430.0,119.0 L430.9,117.8 L431.8,116.4 L432.7,113.4 L433.7,113.3 L434.6,113.8 L435.5,110.4 L436.4,107.2 L437.3,104.1 L438.3,105.1 L439.2,103.3 L440.1,105.6 L441.0,107.2 L442.0,110.4 L442.9,108.5 L443.8,107.7 L444.7,107.4 L445.6,103.6 L446.6,104.3 L447.5,105.2 L448.4,104.1 L449.3,104.9 L450.2,104.8 L451.2,105.2 L452.1,104.9 L453.0,103.0 L453.9,99.3 L454.9,99.8 L455.8,103.2 L456.7,103.3 L457.6,101.1 L458.5,99.6 L459.5,100.0 L460.4,102.1 L461.3,97.9 L462.2,97.5 L463.1,95.2 L464.1,94.8 L465.0,90.9 L465.9,89.9 L466.8,90.6 L467.7,91.2 L468.7,84.2 L469.6,83.1 L470.5,76.6 L471.4,76.0 L472.4,73.3 L473.3,74.4 L474.2,78.8 L475.1,79.3 L476.0,76.7 L477.0,80.0 L477.9,77.7 L478.8,75.1 L479.7,74.0 L480.6,71.8 L481.6,67.6 L482.5,71.9 L483.4,73.4 L484.3,77.9 L485.3,84.4 L486.2,82.5 L487.1,83.3 L488.0,91.8 L488.9,90.8 L489.9,90.3 L490.8,89.1 L491.7,88.7 L492.6,88.4 L493.5,88.0 L494.5,88.2 L495.4,88.0 L496.3,87.8 L497.2,89.1 L498.1,87.2 L499.1,83.3 L500.0,81.4 L500.9,83.2 L501.8,80.2 L502.8,76.9 L503.7,79.9 L504.6,79.3 L505.5,79.1 L506.4,76.8 L507.4,74.9 L508.3,73.2 L509.2,70.5 L510.1,67.1 L511.0,72.2 L512.0,67.6 L512.9,72.9 L513.8,66.0 L514.7,63.7 L515.6,57.3 L516.6,55.5 L517.5,57.8 L518.4,59.2 L519.3,53.5 L520.3,52.2 L521.2,51.4 L522.1,51.8 L523.0,50.2 L523.9,50.3 L524.9,47.5 L525.8,48.4 L526.7,47.3 L527.6,47.5 L528.5,44.3 L529.5,42.7 L530.4,41.5 L531.3,39.9 L532.2,47.5 L533.2,46.4 L534.1,46.6 L535.0,46.0 L535.9,42.0 L536.8,36.8 L537.8,33.0 L538.7,31.6 L539.6,29.5 L540.5,27.7 L541.4,27.2 L542.4,24.1 L543.3,19.5 L544.2,22.0 L545.1,26.3 L546.0,29.9 L547.0,32.6 L547.9,30.3 L548.8,28.2 L549.7,31.4 L550.7,33.0 L551.6,30.5 L552.5,25.6 L553.4,25.4 L554.3,26.0 L555.3,26.1 L556.2,25.1 L557.1,28.8 L558.0,28.8 L558.9,28.7 L559.9,30.5 L560.8,27.1 L561.7,27.3 L562.6,21.4 L563.6,32.3 L564.5,34.3 L565.4,31.4 L566.3,42.0 L567.2,36.6 L568.2,36.8 L569.1,42.0 L570.0,38.8" class="line-fund"/>
+  <circle cx="570.0" cy="38.8" r="3.5" class="dot-fund"/>
+  <text x="578.0" y="42.8" class="end-label">843</text>
+  <text x="578.0" y="113.6" class="end-label muted">428</text>
+</svg>
+    <div class="legend"><span>Fonds (après frais)</span><span class="bench">Marché (S&amp;P 500 · SPY)</span></div>
+  </section>
+  <section class="panel" aria-label="Comparaison Pelosi">
+    <h2>Face à Nancy Pelosi</h2>
+    <p class="note">Copie de ses transactions déclarées (greffe de la Chambre des représentants), achetées ou vendues
+    le lendemain de la publication, jusqu'à 45 jours après la transaction. Ses options sont copiées comme des actions
+    (approximation). Période commune depuis septembre 2018 ; moitiés séparées au 01/07/2022.</p>
+    <div class="table-wrap"><table>
+<thead><tr><th>Portefeuille</th><th class="num">Par an</th><th class="num">Pire perte</th><th class="num">Sharpe</th>
+<th class="num">2018-2022</th><th class="num">2022-2026</th></tr></thead>
+<tbody><tr><td>Pelosi elle-même (date de transaction, non copiable)</td><td class='num'>+17,2%</td><td class='num'>-49,0%</td><td class='num'>0,63</td><td class='num'>+7,6%</td><td class='num'>+25,9%</td></tr><tr><td>Copie Pelosi (date de publication)</td><td class='num'>+15,8%</td><td class='num'>-48,3%</td><td class='num'>0,59</td><td class='num'>+4,7%</td><td class='num'>+25,9%</td></tr><tr><td>Copie Pelosi, actions seulement</td><td class='num'>+12,5%</td><td class='num'>-48,6%</td><td class='num'>0,49</td><td class='num'>+4,2%</td><td class='num'>+19,7%</td></tr><tr><td>Notre fonds (Smart Money)</td><td class='num'>+23,4%</td><td class='num'>-27,8%</td><td class='num'>1,05</td><td class='num'>+21,5%</td><td class='num'>+24,6%</td></tr><tr><td>S&amp;P 500 (SPY)</td><td class='num'>+13,6%</td><td class='num'>-33,8%</td><td class='num'>0,66</td><td class='num'>+9,3%</td><td class='num'>+17,1%</td></tr></tbody></table></div>
+    <p class="note">Suivi réel de la copie Pelosi (démarrée vide le même jour que le fonds) : Aucune nouvelle déclaration depuis le départ.</p>
+  </section>
+  <div class="main">
+    <section class="panel" aria-label="Dernières décisions">
+      <h2>Dernières décisions · backtest</h2>
+      <div class="portfolio-form" id="mon-portefeuille" data-weight="0.083333" data-partial="0.500">
+        <label>Valeur totale de mon portefeuille : <input type="number" id="pf-total" min="0" step="100" inputmode="decimal" placeholder="2000"> €</label>
+        <label>Dont déjà investi : <input type="number" id="pf-invested" min="0" step="100" inputmode="decimal" placeholder="1200"> €</label>
+        <p class="note" id="pf-summary">Indiquez la valeur de votre portefeuille pour voir les montants.</p>
+        <p class="note">Règle du portefeuille réel : 12 lignes de même poids ; achat ou renforcement = ligne complétée jusqu'à un douzième ; allègement = rien ; vente = toute la ligne ; l'argent non investi reste en espèces. Vos montants restent dans votre navigateur.</p>
+      </div>
+      <div class="filters" role="group" aria-label="Filtrer les décisions">
+        <button type="button" id="f-all" data-filter="all" aria-pressed="true">Toutes</button>
+        <button type="button" id="f-buy" data-filter="buy" aria-pressed="false">Achats</button>
+        <button type="button" id="f-warn" data-filter="warn" aria-pressed="false">Allègements</button>
+        <button type="button" id="f-sell" data-filter="sell" aria-pressed="false">Ventes</button>
+      </div>
+      <div class="tickets"><article class="ticket" data-kind="buy">
+  <header class="ticket-head">
+    <span class="chip buy">ACHAT</span>
+    <span class="ticker">AXON</span>
+    <time>18/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : les gérants de référence accumulent, l&#x27;argent entre, et aucune vente massive des grands acteurs n&#x27;est visible.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 4 des 50 meilleurs gérants suivis ont acheté, 1 ont vendu. Qui achète : IMC-Chicago (nouvelle position); Twin Tree Management (nouvelle position); Prosperity Financial Group (nouvelle position); Signature Resources Capital Management (+11% d&#x27;actions). Qui vend : Emerald Advisers (-6% d&#x27;actions).</li><li>L&#x27;argent entre dans XLI : +2.27% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 299.63 et 514.35 (zone de valeur ; prix le plus échangé 303.93) ; cours 440.81 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 1.07 (acheteurs dominants). 4 jour(s) de distribution sur 25 séances. Cours au-dessus du prix moyen des acheteurs du trimestre (VWAP 373.04).</li><li>Radar des grands acteurs (score +2.5) : Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Mois : volume ×1.5 la normale, pression acheteuse (+0.22). Ventes à découvert hors bourse 67% (habituellement 57%) : des intermédiaires servent probablement un gros acheteur. Bourses privées (semaine du 23/11, chiffres FINRA) : 31% du volume (habituellement 26%), plateformes de blocs ×1.6 leur volume habituel ; banques les plus actives : UBS, Morgan Stanley, Goldman Sachs ; semaine dominée par les hausses.</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-28% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-36% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal d&#x27;achat est apparu 4755 fois sur des actifs de même type. 3 mois après : hausse 6 fois sur 10, +4.3% en moyenne ; 6 mois après : hausse 6 fois sur 10, +9.7% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ordre en cours d&#x27;exécution.</p>
+  <div class="sizing" data-mode="buy" data-key="AXON-20261218">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans AXON : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans AXON en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">WDAY</span>
+    <time>15/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 4 des 50 meilleurs gérants suivis ont acheté, 2 ont vendu. Qui achète : Donoghue Forlines (nouvelle position); Prosperity Financial Group (nouvelle position); Chase Investment Counsel (nouvelle position); Signature Resources Capital Management (nouvelle position). Qui vend : IMC-Chicago (a tout vendu); Keystone Financial Group (-0% d&#x27;actions).</li><li>L&#x27;argent sort de XLK : -7.96% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 145.64 et 209.34 (zone de valeur ; prix le plus échangé 201.08) ; cours 161.22 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 0.76 (vendeurs dominants). 3 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 188.11).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6936 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (-3.4% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="WDAY-20261215">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans WDAY : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans WDAY en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">VRSK</span>
+    <time>15/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 92.6% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 2 des 50 meilleurs gérants suivis ont acheté, 3 ont vendu. Qui achète : Hillsdale Investment Management (nouvelle position); IMC-Chicago (nouvelle position). Qui vend : Fuller &amp; Thaler Asset Management (-2% d&#x27;actions); Emerald Advisers (-6% d&#x27;actions); Signature Resources Capital Management (-86% d&#x27;actions).</li><li>L&#x27;argent sort de XLK : -7.96% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 172.03 et 201.33 (zone de valeur ; prix le plus échangé 174.03) ; cours 207.31 au-dessus : les grands acheteurs sont en gain et défendent la zone. Volume des hausses / des baisses : 1.49 (acheteurs dominants). 3 jour(s) de distribution sur 25 séances. Cours au-dessus du prix moyen des acheteurs du trimestre (VWAP 193.54).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6936 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (+2.7% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="VRSK-20261215">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans VRSK : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans VRSK en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">VEEV</span>
+    <time>15/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 46.6% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 1 des 50 meilleurs gérants suivis ont acheté, 3 ont vendu. Qui achète : CloudAlpha Capital Management Limited/Hong Kong (nouvelle position). Qui vend : IMC-Chicago (a tout vendu); Twin Tree Management (-92% d&#x27;actions); John G Ullman &amp; Associates (-3% d&#x27;actions).</li><li>L&#x27;argent sort de XLK : -7.96% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 199.23 et 322.27 (zone de valeur ; prix le plus échangé 277.72) ; cours 262.99 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 0.87 (vendeurs dominants). 4 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 286.66).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6936 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (+5.9% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="VEEV-20261215">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans VEEV : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans VEEV en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="sell">
+  <header class="ticket-head">
+    <span class="chip sell">VENTE</span>
+    <span class="ticker">XEL</span>
+    <time>14/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort + les grands acteurs vendent (prix / volume).</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 2 des 50 meilleurs gérants suivis ont acheté, 5 ont vendu. Qui achète : Fora Capital (nouvelle position); M Holdings Securities (nouvelle position). Qui vend : IMC-Chicago (a tout vendu); Keystone Financial Group (a tout vendu); Accel Wealth Management (-1% d&#x27;actions).</li><li>L&#x27;argent sort de XLU : -5.03% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 76.41 et 82.21 (zone de valeur ; prix le plus échangé 79.79) ; cours 76.98 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 0.93 (vendeurs dominants). 10 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 77.73).</li><li>Radar des grands acteurs (score -3.0) : Mois : volume ×1.7 la normale, pression vendeuse (-0.24). 2 jours d&#x27;accumulation contre 9 de distribution sur 5 semaines (hausses ou baisses sur fort volume). Bourses privées (semaine du 16/11, chiffres FINRA) : 15% du volume (habituellement 20%), plateformes de blocs ×3.0 leur volume habituel, plateformes des banques ×1.6 leur volume habituel ; banques les plus actives : UBS, Morgan Stanley, Bank of America ; semaine dominée par les baisses. Positions vendeuses déclarées : +17% depuis le rapport précédent (arrêté au 30/11) — les paris à la baisse augmentent. Franchissement de seuil : Capital Research Global Investors a déclaré plus de 5 % du capital le 13/11/2026 (13G, investisseur passif).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6929 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (-1.1% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="sell" data-key="XEL-20261214">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans XEL : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans XEL en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">PCG</span>
+    <time>14/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 1 des 50 meilleurs gérants suivis ont acheté, 0 ont vendu. Qui achète : IMC-Chicago (+205% d&#x27;actions).</li><li>L&#x27;argent sort de XLU : -5.03% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 11.99 et 16.63 (zone de valeur ; prix le plus échangé 13.15) ; cours 14.43 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 1.61 (acheteurs dominants). 0 jour(s) de distribution sur 25 séances. Cours au-dessus du prix moyen des acheteurs du trimestre (VWAP 13.20).</li><li>Radar des grands acteurs (score -0.5) : Positions vendeuses déclarées : +22% depuis le rapport précédent (arrêté au 30/11) — les paris à la baisse augmentent.</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6929 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (+1.1% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="PCG-20261214">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans PCG : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans PCG en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">EXC</span>
+    <time>14/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 5 des 50 meilleurs gérants suivis ont acheté, 1 ont vendu. Qui achète : Letko, Brosseau &amp; Associates (+99% d&#x27;actions); IMC-Chicago (nouvelle position); Affinity Investment Advisors (+17% d&#x27;actions); Twin Tree Management (nouvelle position); M Holdings Securities (nouvelle position). Qui vend : Signature Resources Capital Management (-32% d&#x27;actions).</li><li>L&#x27;argent sort de XLU : -5.03% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 43.38 et 46.99 (zone de valeur ; prix le plus échangé 44.92) ; cours 43.26 en dessous : les grands acheteurs sont en perte, risque de sorties. Volume des hausses / des baisses : 2.08 (acheteurs dominants). 2 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 43.65).</li><li>Radar des grands acteurs (score +0.0) : Heure (09h-10h le 18/12) : volume ×4.6 la normale de ce créneau, achats dominants.</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6929 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (-4.8% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="EXC-20261214">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans EXC : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans EXC en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">AEP</span>
+    <time>14/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 7 des 50 meilleurs gérants suivis ont acheté, 3 ont vendu. Qui achète : Fora Capital (nouvelle position); IMC-Chicago (nouvelle position); Affinity Investment Advisors (+39% d&#x27;actions); John G Ullman &amp; Associates (+27% d&#x27;actions); Signature Resources Capital Management (+144% d&#x27;actions). Qui vend : Twin Tree Management (-91% d&#x27;actions); Accel Wealth Management (-12% d&#x27;actions); Keystone Financial Group (-1% d&#x27;actions).</li><li>L&#x27;argent sort de XLU : -5.03% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 120.85 et 132.50 (zone de valeur ; prix le plus échangé 126.91) ; cours 122.81 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 1.54 (acheteurs dominants). 1 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 124.47).</li><li>Radar des grands acteurs (score +0.5) : Divergence : sur un mois, le volume des hausses domine (+0.23) alors que le prix recule ou stagne (-4.7%) — achats cachés.</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-31% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6929 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (-3.0% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="AEP-20261214">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans AEP : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans AEP en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="buy">
+  <header class="ticket-head">
+    <span class="chip buy">RENFORCEMENT</span>
+    <span class="ticker">WDAY</span>
+    <time>09/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : les gérants de référence accumulent, l&#x27;argent entre, et aucune vente massive des grands acteurs n&#x27;est visible.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 4 des 50 meilleurs gérants suivis ont acheté, 2 ont vendu. Qui achète : Donoghue Forlines (nouvelle position); Prosperity Financial Group (nouvelle position); Chase Investment Counsel (nouvelle position); Signature Resources Capital Management (nouvelle position). Qui vend : IMC-Chicago (a tout vendu); Keystone Financial Group (-0% d&#x27;actions).</li><li>L&#x27;argent entre dans XLK : +0.67% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 143.28 et 209.34 (zone de valeur ; prix le plus échangé 201.08) ; cours 172.24 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 0.89 (vendeurs dominants). 3 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 189.47).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-27% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal d&#x27;achat est apparu 4754 fois sur des actifs de même type. 3 mois après : hausse 6 fois sur 10, +4.3% en moyenne ; 6 mois après : hausse 6 fois sur 10, +9.8% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Toujours en portefeuille : -3.4% depuis l&#x27;achat (après frais).</p>
+  <div class="sizing" data-mode="add" data-key="WDAY-20261209">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans WDAY : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans WDAY en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="buy">
+  <header class="ticket-head">
+    <span class="chip buy">RENFORCEMENT</span>
+    <span class="ticker">VRSK</span>
+    <time>09/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : les gérants de référence accumulent, l&#x27;argent entre, et aucune vente massive des grands acteurs n&#x27;est visible.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 92.6% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 2 des 50 meilleurs gérants suivis ont acheté, 3 ont vendu. Qui achète : Hillsdale Investment Management (nouvelle position); IMC-Chicago (nouvelle position). Qui vend : Fuller &amp; Thaler Asset Management (-2% d&#x27;actions); Emerald Advisers (-6% d&#x27;actions); Signature Resources Capital Management (-86% d&#x27;actions).</li><li>L&#x27;argent entre dans XLK : +0.67% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 172.03 et 198.67 (zone de valeur ; prix le plus échangé 174.03) ; cours 208.06 au-dessus : les grands acheteurs sont en gain et défendent la zone. Volume des hausses / des baisses : 1.64 (acheteurs dominants). 3 jour(s) de distribution sur 25 séances. Cours au-dessus du prix moyen des acheteurs du trimestre (VWAP 190.74).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-27% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal d&#x27;achat est apparu 4754 fois sur des actifs de même type. 3 mois après : hausse 6 fois sur 10, +4.3% en moyenne ; 6 mois après : hausse 6 fois sur 10, +9.8% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Toujours en portefeuille : +2.7% depuis l&#x27;achat (après frais).</p>
+  <div class="sizing" data-mode="add" data-key="VRSK-20261209">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans VRSK : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans VRSK en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="buy">
+  <header class="ticket-head">
+    <span class="chip buy">RENFORCEMENT</span>
+    <span class="ticker">VEEV</span>
+    <time>09/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : les gérants de référence accumulent, l&#x27;argent entre, et aucune vente massive des grands acteurs n&#x27;est visible.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 46.6% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 1 des 50 meilleurs gérants suivis ont acheté, 3 ont vendu. Qui achète : CloudAlpha Capital Management Limited/Hong Kong (nouvelle position). Qui vend : IMC-Chicago (a tout vendu); Twin Tree Management (-92% d&#x27;actions); John G Ullman &amp; Associates (-3% d&#x27;actions).</li><li>L&#x27;argent entre dans XLK : +0.67% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 190.75 et 322.27 (zone de valeur ; prix le plus échangé 281.96) ; cours 276.22 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 0.95 (vendeurs dominants). 4 jour(s) de distribution sur 25 séances. Cours en dessous du prix moyen des acheteurs du trimestre (VWAP 286.62).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-27% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal d&#x27;achat est apparu 4754 fois sur des actifs de même type. 3 mois après : hausse 6 fois sur 10, +4.3% en moyenne ; 6 mois après : hausse 6 fois sur 10, +9.8% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Toujours en portefeuille : +5.9% depuis l&#x27;achat (après frais).</p>
+  <div class="sizing" data-mode="add" data-key="VEEV-20261209">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans VEEV : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans VEEV en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article><article class="ticket" data-kind="warn">
+  <header class="ticket-head">
+    <span class="chip warn">ALLÈGEMENT</span>
+    <span class="ticker">VMRK</span>
+    <time>08/12/2026</time>
+  </header>
+  <ul class="reasons"><li>Déclencheur : l&#x27;argent sort.</li><li>Les gérants de référence (les 50 gérants aux meilleurs résultats passés, choisis chaque trimestre parmi tous ceux qui déclarent à la SEC) ont, ensemble, augmenté leurs positions de 100.0% en nombre d&#x27;actions (déclarations 13F arrêtées au 30/09/2026, déjà publiées).</li><li>Sur le trimestre arrêté au 30/09/2026 : 1 des 50 meilleurs gérants suivis ont acheté, 0 ont vendu. Qui achète : IMC-Chicago (+117% d&#x27;actions).</li><li>L&#x27;argent sort de XLRE : -5.80% sur 30 jours.</li><li>Empreinte de marché : sur 6 mois, 70 % du volume s&#x27;est échangé entre 62.38 et 67.89 (zone de valeur ; prix le plus échangé 65.14) ; cours 65.66 à l&#x27;intérieur : le marché est à l&#x27;équilibre sur leur prix de revient. Volume des hausses / des baisses : 1.22 (acheteurs dominants). 3 jour(s) de distribution sur 25 séances. Cours au-dessus du prix moyen des acheteurs du trimestre (VWAP 62.84).</li><li>Banques sur les contrats à terme : E-mini Nasdaq-100 plus vendeuses que d&#x27;habitude (-27% contre -11%) ; E-mini S&amp;P 500 plus vendeuses que d&#x27;habitude (-39% contre -17%).</li></ul>
+  <p class="history"><span class="label">Historique</span>Depuis 2016, ce signal de vente est apparu 6921 fois sur des actifs de même type. 3 mois après : baisse 4 fois sur 10, +5.4% en moyenne ; 6 mois après : baisse 3 fois sur 10, +10.2% en moyenne.</p>
+  <p class="status"><span class="label">Aujourd'hui</span>Ligne réduite, le reste est toujours détenu (+3.8% depuis l&#x27;achat).</p>
+  <div class="sizing" data-mode="half" data-key="VMRK-20261208">
+    <span class="label">Pour vous</span>
+    <label>Montant déjà détenu dans VMRK : <input type="number" min="0" step="10" inputmode="decimal"
+      class="held" aria-label="Montant déjà détenu dans VMRK en euros"> €</label>
+    <p class="advice" aria-live="polite"></p>
+  </div>
+</article></div>
+    </section>
+    <div class="side">
+      <section class="panel" aria-label="Radar des grands acteurs">
+        <h2>Radar des grands acteurs</h2>
+        <p class="note">Volumes anormaux recoupés sur l'heure, le jour, la semaine et le mois, plus les bourses privées, les plateformes des banques, les positions vendeuses, les achats des dirigeants et les franchissements de 5 %.</p>
+        <ul class="alerts"><li class="alert">
+  <div class="alert-head"><span class="chip buy">accumulation</span><span class="ticker">SHOP</span>
+  <span class="score">score +4.0</span><time>18/12</time></div>
+  <p>Semaine : volume ×2.4 la normale, pression acheteuse (+0.29). Ventes à découvert hors bourse 65% (habituellement 40%) : des intermédiaires servent probablement un gros acheteur. Mois : volume ×1.6 la normale, pression acheteuse (+0.28). Ventes à découvert hors bourse 51% (habituellement 40%) : des intermédiaires servent probablement un gros acheteur. Force relative : +26.6% sur 3 mois face à son secteur, avec un volume en hausse (soutien probable des institutions).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip sell">distribution</span><span class="ticker">LNG</span>
+  <span class="score">score -4.0</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Heure (15h-16h le 18/12) : volume ×4.6 la normale de ce créneau, ventes dominants. Semaine : volume ×6.1 la normale, pression vendeuse (-0.63). Mois : volume ×2.1 la normale, pression vendeuse (-0.41).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip buy">accumulation</span><span class="ticker">MOS</span>
+  <span class="score">score +3.5</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Heure (15h-16h le 18/12) : volume ×4.2 la normale de ce créneau, ventes dominants. Semaine : volume ×3.2 la normale, pression acheteuse (+0.28). Ventes à découvert hors bourse 55% (habituellement 44%) : des intermédiaires servent probablement un gros acheteur. Mois : volume ×1.4 la normale, pression acheteuse (+0.17). Franchissement de seuil : Lingotto Investment Management Llp a déclaré plus de 5 % du capital le 23/11/2026 (13G, investisseur passif).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip buy">accumulation</span><span class="ticker">AXON</span>
+  <span class="score">score +2.5</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Mois : volume ×1.5 la normale, pression acheteuse (+0.22). Ventes à découvert hors bourse 67% (habituellement 57%) : des intermédiaires servent probablement un gros acheteur. Bourses privées (semaine du 23/11, chiffres FINRA) : 31% du volume (habituellement 26%), plateformes de blocs ×1.6 leur volume habituel ; banques les plus actives : UBS, Morgan Stanley, Goldman Sachs ; semaine dominée par les hausses.</p></li><li class="alert">
+  <div class="alert-head"><span class="chip buy">accumulation</span><span class="ticker">CSCO</span>
+  <span class="score">score +2.5</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Semaine : volume ×2.1 la normale, pression acheteuse (+0.31). Ventes à découvert hors bourse 50% (habituellement 40%) : des intermédiaires servent probablement un gros acheteur. 11 jours d&#x27;accumulation contre 2 de distribution sur 5 semaines (hausses ou baisses sur fort volume). Force relative : +24.5% sur 3 mois face à son secteur, avec un volume en hausse (soutien probable des institutions).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip sell">distribution</span><span class="ticker">CI</span>
+  <span class="score">score -2.5</span><time>18/12</time></div>
+  <p>Mois : volume ×1.5 la normale, pression vendeuse (-0.26). 2 jours d&#x27;accumulation contre 8 de distribution sur 5 semaines (hausses ou baisses sur fort volume).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip buy">accumulation</span><span class="ticker">BRK-B</span>
+  <span class="score">score +2.5</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Heure (09h-10h le 18/12) : volume ×3.5 la normale de ce créneau, achats dominants. Semaine : volume ×2.0 la normale, pression acheteuse (+0.37). Ventes à découvert hors bourse 49% (habituellement 40%) : des intermédiaires servent probablement un gros acheteur. Force relative : +21.0% sur 3 mois face à son secteur, avec un volume en hausse (soutien probable des institutions).</p></li><li class="alert">
+  <div class="alert-head"><span class="chip sell">distribution</span><span class="ticker">FICO</span>
+  <span class="score">score -2.5</span><time>18/12</time></div>
+  <p>Jour d&#x27;événement (résultats, échéance d&#x27;options ou rééquilibrage d&#x27;indices) : le volume du jour est mécanique et n&#x27;est pas compté. Mois : volume ×1.4 la normale, pression vendeuse (-0.16). Force relative : -30.7% sur 3 mois face à son secteur, avec un volume en hausse (désengagement probable des institutions).</p></li></ul>
+      </section>
+      <section class="panel" aria-label="Banques">
+        <h2>Banques · contrats à terme</h2>
+        <p class="note">Données réelles de la CFTC, publiées chaque vendredi.</p>
+        <div class="bank">
+  <div class="bank-name">E-mini Nasdaq-100<span class="chip warn">plus vendeuses que d'habitude</span></div>
+  <div class="bank-figures"><span class="big">-28%</span>
+  <span class="muted">des positions ouvertes, habituellement -11% · rang historique 27%</span></div>
+  <div class="muted small">Rapport du 16/12/2026</div></div><div class="bank">
+  <div class="bank-name">E-mini S&amp;P 500<span class="chip warn">plus vendeuses que d'habitude</span></div>
+  <div class="bank-figures"><span class="big">-34%</span>
+  <span class="muted">des positions ouvertes, habituellement -17% · rang historique 10%</span></div>
+  <div class="muted small">Rapport du 16/12/2026</div></div><p class="note">Les banques couvrent les achats de leurs clients : elles sont presque toujours vendeuses nettes. Seul l'écart à leur habitude compte.</p>
+      </section>
+      <section class="panel" aria-label="Portefeuille">
+        <h2>Portefeuille · backtest</h2>
+        <div class="table-wrap"><table>
+<thead><tr><th>Ligne</th><th class="num">Poids</th><th class="num">Depuis l'achat</th><th class="num">Hausse à 3 mois</th><th>Signal</th></tr></thead>
+<tbody><tr><td class='ticker'>VEEV</td><td class='num'>6,1%</td><td class='num'>+5,9%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>BDX</td><td class='num'>5,2%</td><td class='num'>+7,8%</td><td class='num'>64%</td><td><span class='chip warn'>allègement progressif</span></td></tr><tr><td class='ticker'>PCG</td><td class='num'>5,2%</td><td class='num'>+1,1%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>WDAY</td><td class='num'>5,1%</td><td class='num'>-3,4%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>AEP</td><td class='num'>5,0%</td><td class='num'>-3,0%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>EXC</td><td class='num'>4,9%</td><td class='num'>-4,8%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>VMRK</td><td class='num'>4,4%</td><td class='num'>+3,8%</td><td class='num'>64%</td><td><span class='chip warn'>allègement progressif</span></td></tr><tr><td class='ticker'>BXP</td><td class='num'>4,2%</td><td class='num'>-0,2%</td><td class='num'>64%</td><td><span class='chip warn'>allègement progressif</span></td></tr><tr><td class='ticker'>VRSK</td><td class='num'>3,6%</td><td class='num'>+2,7%</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr><tr><td class='ticker'>PSA</td><td class='num'>3,3%</td><td class='num'>-1,7%</td><td class='num'>64%</td><td><span class='chip warn'>allègement progressif</span></td></tr><tr><td class='ticker'>O</td><td class='num'>2,7%</td><td class='num'>-1,8%</td><td class='num'>64%</td><td><span class='chip warn'>allègement progressif</span></td></tr><tr><td class='ticker'>AXON</td><td class='num'>0,0%</td><td class='num'>n.d.</td><td class='num'>62%</td><td><span class='chip buy'>conserver</span></td></tr></tbody></table></div>
+      </section>
+    </div>
+  </div>
+  <footer>Aucun ordre réel n'est passé : le fonds montre ce qu'il ferait et pourquoi. Les résultats passés,
+  simulés ou réels, ne garantissent pas les résultats futurs.</footer>
+</div>
+
+<script>
+(function () {
+  // Calculateur : montants en euros à acheter ou vendre, selon le portefeuille saisi par le lecteur.
+  var root = document.getElementById('mon-portefeuille');
+  if (root) {
+    var weight = parseFloat(root.getAttribute('data-weight')) || 0;
+    var part = parseFloat(root.getAttribute('data-partial')) || 0.5;
+    var total = document.getElementById('pf-total'), invested = document.getElementById('pf-invested');
+    var fmt = new Intl.NumberFormat('fr-FR', {style: 'currency', currency: 'EUR', maximumFractionDigits: 0});
+    function load(k) { try { return localStorage.getItem('desk.' + k); } catch (e) { return null; } }
+    function save(k, v) { try { localStorage.setItem('desk.' + k, v); } catch (e) {} }
+    function num(el) { var v = parseFloat(String(el.value).replace(',', '.')); return isFinite(v) && v > 0 ? v : 0; }
+    total.value = load('total') || '';
+    invested.value = load('invested') || '';
+    var boxes = document.querySelectorAll('.sizing');
+    boxes.forEach(function (box) {
+      var held = box.querySelector('.held'), stored = load('held.' + box.getAttribute('data-key'));
+      if (stored !== null) held.value = stored;
+      held.addEventListener('input', function () { save('held.' + box.getAttribute('data-key'), held.value); update(); });
+    });
+    function update() {
+      var V = num(total), I = Math.min(num(invested), V), free = V - I, target = weight * V;
+      document.getElementById('pf-summary').textContent = V > 0
+        ? 'Une ligne pleine = ' + fmt.format(target) + ' (' + (weight * 100).toFixed(1).replace('.', ',') +
+          ' % du portefeuille). Espèces disponibles : ' + fmt.format(free) + '.'
+        : 'Indiquez la valeur de votre portefeuille pour voir les montants.';
+      boxes.forEach(function (box) {
+        var mode = box.getAttribute('data-mode'), out = box.querySelector('.advice'), heldEl = box.querySelector('.held');
+        if (V <= 0) { out.textContent = ''; return; }
+        var defaultHeld = mode === 'sell' ? target : 0;
+        heldEl.placeholder = Math.round(defaultHeld);
+        var held = heldEl.value === '' ? defaultHeld : num(heldEl), text;
+        if (mode === 'buy' || mode === 'add') {
+          var need = Math.max(0, target - held);
+          text = need <= 0 ? 'Ligne déjà pleine (' + fmt.format(held) + ') : rien à acheter.'
+            : (held > 0 ? 'Renforcez de ' : 'Achetez ') + fmt.format(need) +
+              ' pour arriver à ' + fmt.format(target) + '.';
+          if (need > free + 0.5) {
+            text += free > 0 ? ' Vous n’avez que ' + fmt.format(free) + ' en espèces : limitez-vous à ' + fmt.format(free) + '.'
+              : ' Plus d’espèces disponibles : pas d’achat (règle du portefeuille).';
+          }
+        } else if (mode === 'half' || mode === 'trim') {
+          text = 'Allègement : on ne fait rien (règle du portefeuille réel), la ligne est gardée.';
+        } else {
+          text = 'Vendez toute la ligne : ' + fmt.format(held) + '.';
+        }
+        out.textContent = text;
+      });
+    }
+    [total, invested].forEach(function (el) {
+      el.addEventListener('input', function () { save(el.id === 'pf-total' ? 'total' : 'invested', el.value); update(); });
+    });
+    update();
+  }
+  // Cours en direct : seulement quand la page est ouverte par le logiciel local (temps_reel.py), qui
+  // fournit /api/cours. Ailleurs (page Desk en ligne), la requête échoue et les valeurs du matin restent.
+  var lines = document.querySelectorAll('tr.live-line');
+  if (lines.length && /^https?:$/.test(location.protocol)) {
+    var status = document.getElementById('lv-status'), summary = document.getElementById('lv-summary');
+    var symbols = Array.prototype.map.call(lines, function (tr) { return tr.getAttribute('data-asset'); });
+    function pct(x) { return (x > 0 ? '+' : '') + (x * 100).toFixed(1).replace('.', ',') + '%'; }
+    function usd(x) { return x.toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2}) + ' $'; }
+    var live = false, timer = null;
+    function refresh() {
+      fetch('/api/cours?symbols=' + encodeURIComponent(symbols.join(',')), {cache: 'no-store'})
+        .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+        .then(function (data) {
+          var rets = [];
+          lines.forEach(function (tr) {
+            var q = (data.cours || {})[tr.getAttribute('data-asset')], entry = parseFloat(tr.getAttribute('data-entry'));
+            if (!q || !(q.prix > 0) || !(entry > 0)) return;
+            var ret = q.prix / entry - 1, cell = tr.querySelector('.lv-ret');
+            rets.push(ret);
+            cell.textContent = pct(ret);
+            cell.className = 'lv-ret num ' + (ret > 0 ? 'pos' : (ret < 0 ? 'neg' : ''));
+            tr.querySelector('.lv-px').textContent = usd(q.prix);
+          });
+          if (!rets.length) return;
+          live = true;
+          var avg = rets.reduce(function (a, b) { return a + b; }, 0) / rets.length;
+          summary.textContent = 'Rendement moyen des lignes détenues : ' + pct(avg) + ' ; ' +
+            rets.filter(function (r) { return r > 0; }).length + ' en gain, ' +
+            rets.filter(function (r) { return r < 0; }).length + ' en perte.';
+          status.textContent = 'En direct · cours mis à jour à ' + new Date().toLocaleTimeString('fr-FR') +
+            ' (' + (data.source || 'Alpaca') + ', actualisation chaque minute ; hors séance : dernier cours échangé).';
+        })
+        .catch(function () { if (!live && timer) clearInterval(timer); });  // pas de logiciel local : on s’arrête
+    }
+    refresh();
+    timer = setInterval(refresh, 60000);
+  }
+  var buttons = document.querySelectorAll('.filters button');
+  buttons.forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      buttons.forEach(function (b) { b.setAttribute('aria-pressed', b === btn ? 'true' : 'false'); });
+      var kind = btn.getAttribute('data-filter');
+      document.querySelectorAll('.ticket').forEach(function (t) {
+        t.hidden = !(kind === 'all' || t.getAttribute('data-kind') === kind);
+      });
+    });
+  });
+})();
+</script>
+
+<script type="application/json" id="etat-desk">{"derniere_seance": "2026-12-18", "pelosi_docs": ["20001991", "20002236", "20002351", "20003320", "20003475", "20004503", "20004596", "20005096", "20005689", "20006683", "20006735", "20007655", "20008699", "20009030", "20009293", "20009481", "20010452", "20010631", "20011279", "20011965", "20012127", "20012288", "20012343", "20015042", "20016155", "20016340", "20016726", "20016961", "20017123", "20017460", "20017834", "20018011", "20018355", "20018539", "20019004", "20019331", "20020106", "20020208", "20020515", "20020561", "20020662", "20020916", "20021142", "20021374", "20021438", "20021675", "20021837", "20022063", "20022260", "20022320", "20022664", "20023080", "20023192", "20024186", "20024542", "20024625", "20025368", "20025535", "20025819", "20026590", "20030630", "20033337", "20033725", "20034836", "20035143", "20035553", "20035780", "20037991"], "genere_le": "2026-12-19T06:11:37.542807+00:00", "depart": "2026-10-15"}</script>
