@@ -1,0 +1,8 @@
+{
+ "complet": true,
+ "problemes": [
+  "suivi Pelosi indisponible (HttpError: HTTP 404 sur https://disclosures-clerk.house.gov/public_disc/financial-pdfs/2027FD.zip <!DOCTYPE html PUBLIC \"-//W3C//DTD XHTML 1.0 Strict//EN\" \"http://www.w3.org/TR/xhtml1/DTD/xhtml1-strict.dtd\">\r\n<html xmlns=\"http://www.w3.org/1999/xhtml\">\r\n<head>\r\n<meta http-equiv=\"Content-Type\" cont)"
+ ],
+ "genere_le": "2027-01-02T07:13:55.471271+00:00",
+ "notification_envoyee": true
+}
